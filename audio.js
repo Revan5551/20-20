@@ -1,6 +1,8 @@
 /* Background sound. Plays audio/rhubarb.mp3 if you add that file; otherwise an original
-   generated drone. Browsers block autoplay, so sound starts on the first tap/keypress
-   (unless the player muted it, which is remembered). */
+   generated drone. Silent while the gate (locked state) is up. gate.js calls ArgAudio.open()
+   the moment the gate is passed, inside the user's submit gesture, so music starts instantly.
+   (If the page is reloaded with the session already unlocked, autoplay is attempted and, if the
+   browser blocks it, sound starts on the first tap/keypress. A player mute is remembered.) */
 (function () {
   const btn = document.getElementById('snd'), MUTE = 'arg2020:mute';
   const el = new Audio({ ruin: 'audio/quiet-dusk.mp3', figure: 'audio/gyroscope.mp3' }[window.MODE] || 'audio/rhubarb.mp3');
@@ -34,10 +36,18 @@
     if (on) { try { localStorage.setItem(MUTE, '1'); } catch (x) {} stop(); }
     else { try { localStorage.removeItem(MUTE); } catch (x) {} start(); }
   };
-  if (!muted()) {
-    const first = () => { removeEventListener('pointerdown', first); removeEventListener('keydown', first); if (!on && !muted()) start(); };
-    addEventListener('pointerdown', first); addEventListener('keydown', first);
+  btn.hidden = true;                       // no sound control while locked
+  function open() {                        // called by gate.js when the gate is passed
+    btn.hidden = false;
+    if (on || muted()) return;
+    on = true; paint();
+    if (el.error) { drone(); return; }
+    const p = el.play();
+    if (p && p.catch) p.catch(() => {      // autoplay blocked (page reload): wait for first gesture
+      on = false; paint();
+      const first = () => { removeEventListener('pointerdown', first); removeEventListener('keydown', first); if (!on && !muted()) start(); };
+      addEventListener('pointerdown', first); addEventListener('keydown', first);
+    });
   }
-  paint();
-  window.ArgAudio = { start, stop };
+  window.ArgAudio = { start, stop, open };
 })();

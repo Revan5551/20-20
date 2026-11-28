@@ -20,6 +20,7 @@
       sessionStorage.setItem(SESSION, '1');
     } catch (e) {}
 
+    if (window.ArgAudio) window.ArgAudio.open();   // inside the submit gesture: music starts instantly
     gate.classList.add('gate-exit');
 
     window.setTimeout(() => {
@@ -30,6 +31,7 @@
   try {
     if (sessionStorage.getItem(SESSION) === '1') {
       gate.hidden = true;
+      if (window.ArgAudio) window.ArgAudio.open();
       return;
     }
   } catch (e) {}
